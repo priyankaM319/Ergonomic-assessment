@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ergonomic Assessment (RULA / REBA)</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+  </head>
+  <body>
+    <video class="background-video" autoplay muted loop playsinline>
+      <source src="14727498_1920_1080_24fps.mp4" type="video/mp4">
+    </video>
+
+    <main class="app-shell">
+
+      <!-- ══════════════════════════════════════ HOME ══════════════════════════════════════ -->
+      <section id="homeView" class="home-view card">
+        <div class="home-badge">🤖 AI-Powered Ergonomic Platform</div>
+        <h1>Ergonomic Assessment</h1>
+        <p>Live-camera posture scoring with real-time AI coaching and automated reports.</p>
+        <div class="menu-buttons">
+          <button id="openRula" class="btn btn-primary"> RULA Analysis</button>
+          <button id="openReba" class="btn btn-secondary"> REBA Analysis</button>
+        </div>
+        <div class="home-features">
+          <button class="feature-btn" onclick="showView('aiCoachView')"> AI Coaching</button>
+          <button class="feature-btn" onclick="showView('analyticsView')"> Session Analytics</button>
+          <button class="feature-btn" onclick="showView('riskView')"> Risk Prediction</button>
+          <button class="feature-btn" onclick="showView('reportsView')"> Auto Reports</button>
+          <button class="feature-btn" onclick="showView('stretchView')"> Stretch Tips</button>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════ ANALYSIS ══════════════════════════════════════ -->
+      <section id="analysisView" class="analysis-view hidden">
+        <header class="analysis-header card">
+          <button id="backHome" class="btn btn-light">← Back</button>
+          <h2 id="analysisTitle">RULA Analysis</h2>
+          <div class="header-right">
+            <span id="sessionTimer" class="session-timer hidden">⏱ <span id="timerDisplay">0:00</span></span>
+            <span id="statusChip" class="chip">Ready</span>
+          </div>
+        </header>
+        <div class="analysis-layout">
+          <article class="video-panel card">
+            <video id="camera" autoplay playsinline muted></video>
+            <canvas id="overlay"></canvas>
+            <div class="video-score-overlay" id="videoScoreOverlay" style="display:none;">
+              <span id="liveScoreBadge">Score: —</span>
+            </div>
+          </article>
+          <aside class="control-panel card">
+            <div class="status-boxes">
+              <p id="line1">Position: -</p>
+              <p id="line2">Upper Arm: -</p>
+              <p id="line3">Lower Arm: -</p>
+            </div>
+            <div id="scoreLabel" class="score">Score: N/A</div>
+            <div class="ai-coach-panel">
+              <div class="ai-coach-header">
+                <span class="ai-icon">🤖</span>
+                <span class="ai-coach-title">AI Posture Coach</span>
+                <span class="ai-badge" id="aiBadge">LIVE</span>
+              </div>
+              <div class="ai-coach-tip" id="aiCoachTip">Start recording to receive real-time AI posture guidance.</div>
+              <div class="ai-coach-actions" id="aiCoachActions" style="display:none;">
+                <button class="ai-action-btn" onclick="requestDetailedAnalysis()">Detailed Analysis</button>
+                <button class="ai-action-btn" onclick="requestStretchTips()">🏃 Stretch Tips</button>
+              </div>
+            </div>
+            <div class="risk-panel" id="riskPanel" style="display:none;">
+              <div class="risk-title">⚠️ Live Risk Prediction</div>
+              <div class="risk-bars" id="riskBars"></div>
+            </div>
+            <label>Duration
+              <select id="durationSelect">
+                <option value="15">15 seconds</option>
+                <option value="30" selected>30 seconds</option>
+                <option value="60">60 seconds</option>
+                <option value="120">2 minutes</option>
+              </select>
+            </label>
+            <div class="rec-progress-wrap hidden" id="recProgressWrap">
+              <div class="rec-progress-label"><span>Recording…</span><span id="recPct">0%</span></div>
+              <div class="rec-progress-bar"><div class="rec-progress-fill" id="recProgressFill"></div></div>
+            </div>
+            <button id="recordBtn" class="btn btn-primary">⬤ Start Recording</button>
+            <label class="toggle-row">
+              <input type="checkbox" id="showLandmarks" checked /> Show Landmarks
+            </label>
+            <div id="cautionBox" class="caution hidden" aria-live="polite"></div>
+            <div class="mini-history" id="miniHistory" style="display:none;">
+              <div class="mini-history-title">Recent Sessions</div>
+              <div id="miniHistoryList"></div>
+            </div>
+          </aside>
+        </div>
+        <div class="ai-modal-overlay hidden" id="aiModalOverlay">
+          <div class="ai-modal card">
+            <div class="ai-modal-header">
+              <span>🤖 AI Ergonomic Analysis</span>
+              <button class="btn btn-light" onclick="closeAiModal()" style="padding:6px 12px;">✕</button>
+            </div>
+            <div class="ai-modal-body" id="aiModalBody"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════ AI COACHING ══════════════════════════════════════ -->
+      <section id="aiCoachView" class="feature-view hidden">
+        <header class="feature-header card">
+          <button class="btn btn-light" onclick="showView('homeView')">← Back</button>
+          <h2>🤖 AI Coaching</h2>
+          <span class="chip">CHATBOT</span>
+        </header>
+        <div class="feature-body card">
+          <p class="feature-intro">Ask the AI ergonomics coach anything about posture, workstation setup, or injury prevention.</p>
+          <div class="coach-mode-tabs">
+            <button class="coach-tab active" onclick="setCoachMode('general',this)"> General</button>
+            <button class="coach-tab" onclick="setCoachMode('workstation',this)"> Workstation</button>
+            <button class="coach-tab" onclick="setCoachMode('posture',this)"> Posture</button>
+            <button class="coach-tab" onclick="setCoachMode('injury',this)"> Injury Prevention</button>
+          </div>
+          <div class="quick-q-label">Quick questions:</div>
+          <div class="quick-q-chips" id="quickQChips"></div>
+          <div class="chat-area" id="chatArea"></div>
+          <div class="chat-input-row">
+            <input type="text" id="coachInput" class="chat-input" placeholder="Ask the AI coach anything about ergonomics…" onkeydown="if(event.key==='Enter')sendCoachMessage()" />
+            <button class="btn btn-primary" onclick="sendCoachMessage()">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════ SESSION ANALYTICS ══════════════════════════════════════ -->
+      <section id="analyticsView" class="feature-view hidden">
+        <header class="feature-header card">
+          <button class="btn btn-light" onclick="showView('homeView')">← Back</button>
+          <h2>Session Analytics</h2>
+          <button class="btn btn-light" onclick="clearHistory()" style="font-size:12px;padding:6px 12px;">🗑 Clear All</button>
+        </header>
+        <div class="feature-body card">
+          <div class="stats-row" id="statsRow"></div>
+          <div class="analytics-charts">
+            <div class="chart-card"><div class="chart-title">Score Trend</div><canvas id="trendCanvas" height="160"></canvas></div>
+            <div class="chart-card"><div class="chart-title">Risk Distribution</div><canvas id="riskCanvas" height="160"></canvas></div>
+          </div>
+          <div class="sessions-table" id="sessionsTable">
+            <div class="table-head">
+              <span>Type</span><span>Score</span><span>Category</span><span>Date</span><span>Time</span>
+            </div>
+            <div id="sessionsTableBody"></div>
+          </div>
+          <div id="noSessionsMsg" class="no-data-msg" style="display:none;">No sessions yet. Complete a RULA or REBA assessment to see analytics here.</div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════ RISK PREDICTION ══════════════════════════════════════ -->
+      <section id="riskView" class="feature-view hidden">
+        <header class="feature-header card">
+          <button class="btn btn-light" onclick="showView('homeView')">← Back</button>
+          <h2>⚠️ Risk Prediction</h2>
+          <span class="chip chip-warn">AI Analysis</span>
+        </header>
+        <div class="feature-body card">
+          <p class="feature-intro">Understand injury risks from your assessment scores and get AI-powered predictions.</p>
+
+          <div class="section-label">Action Level Guide</div>
+          <div class="action-levels">
+            <div class="action-level al-1"><div class="al-num">1</div><div><div class="al-title">Score 1–2 · Negligible</div><div class="al-desc">Posture acceptable. No action required.</div></div></div>
+            <div class="action-level al-2"><div class="al-num">2</div><div><div class="al-title">Score 3–4 · Low Risk</div><div class="al-desc">Minor changes may be needed. Monitor periodically.</div></div></div>
+            <div class="action-level al-3"><div class="al-num">3</div><div><div class="al-title">Score 5–6 · Medium Risk</div><div class="al-desc">Investigation and changes required soon.</div></div></div>
+            <div class="action-level al-4"><div class="al-num">4</div><div><div class="al-title">Score 7+ · High Risk</div><div class="al-desc">Immediate action required. Significant injury risk.</div></div></div>
+          </div>
+
+          <div class="section-label" style="margin-top:1.5rem;">Your Risk Profile</div>
+          <div id="riskProfileContent"><div class="no-data-msg">Complete an assessment to see your personalised risk profile.</div></div>
+
+          <div class="section-label" style="margin-top:1.5rem;">Body Region Risk (Last Session)</div>
+          <div id="bodyRiskBars" class="body-risk-bars"></div>
+
+          <button class="btn btn-primary" style="margin-top:1.2rem;width:100%;" onclick="generateRiskPrediction()">🤖 Generate AI Risk Prediction</button>
+          <div id="riskPredictionOutput" class="ai-output-box" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════ AUTO REPORTS ══════════════════════════════════════ -->
+      <section id="reportsView" class="feature-view hidden">
+        <header class="feature-header card">
+          <button class="btn btn-light" onclick="showView('homeView')">← Back</button>
+          <h2>Auto Reports</h2>
+          <span class="chip">Auto-generated</span>
+        </header>
+        <div class="feature-body card">
+          <p class="feature-intro">Generate a comprehensive AI-written ergonomic report from your latest session.</p>
+
+          <div class="section-label">Latest Session</div>
+          <div id="latestSessionCard"><div class="no-data-msg">No session yet. Run a RULA or REBA assessment first.</div></div>
+
+          <div class="section-label" style="margin-top:1.5rem;">Include in Report</div>
+          <div class="report-options">
+            <label class="report-option"><input type="checkbox" id="rpt-summary" checked> Executive Summary</label>
+            <label class="report-option"><input type="checkbox" id="rpt-risks" checked> Risk Analysis</label>
+            <label class="report-option"><input type="checkbox" id="rpt-actions" checked> Corrective Actions</label>
+            <label class="report-option"><input type="checkbox" id="rpt-exercises" checked> Exercise Plan</label>
+            <label class="report-option"><input type="checkbox" id="rpt-history"> Session History</label>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:1rem;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="generateFullReport()" style="flex:1;">Generate AI Report</button>
+            <button class="btn btn-secondary" onclick="downloadReport()" id="downloadReportBtn" style="flex:1;display:none;">⬇️ Download HTML</button>
+          </div>
+          <div id="reportOutput" class="report-output" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- ══════════════════════════════════════ STRETCH TIPS ══════════════════════════════════════ -->
+      <section id="stretchView" class="feature-view hidden">
+        <header class="feature-header card">
+          <button class="btn btn-light" onclick="showView('homeView')">← Back</button>
+          <h2>Stretch Tips</h2>
+          <span class="chip">Personalised</span>
+        </header>
+        <div class="feature-body card">
+          <p class="feature-intro">Browse targeted stretches and exercises, or generate a personalised plan based on your latest assessment.</p>
+          <div class="stretch-filter-tabs">
+            <button class="stretch-tab active" onclick="filterStretches('all',this)">All</button>
+            <button class="stretch-tab" onclick="filterStretches('neck',this)">Neck</button>
+            <button class="stretch-tab" onclick="filterStretches('shoulder',this)">Shoulders</button>
+            <button class="stretch-tab" onclick="filterStretches('back',this)">Back</button>
+            <button class="stretch-tab" onclick="filterStretches('wrist',this)">Wrists</button>
+            <button class="stretch-tab" onclick="filterStretches('leg',this)">Legs</button>
+          </div>
+          <div class="stretch-grid" id="stretchGrid"></div>
+          <div class="section-label" style="margin-top:1.5rem;">Personalised AI Plan</div>
+          <button class="btn btn-primary" style="width:100%;margin-bottom:1rem;" onclick="generatePersonalisedPlan()">🤖 Generate Plan Based on My Last Session</button>
+          <div id="personalisedPlanOutput" class="ai-output-box" style="display:none;"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
